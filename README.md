@@ -2,7 +2,26 @@
 
 在 Codex 中打开本目录。下一次可以直接说「$code-cinema 做一段 6 秒的纯代码动画，海风吹动灯塔旁的芦苇，交付带声音的 MP4 和源码。」
 
-## 重做两部片
+## 纯代码样片《暮河末班车》
+
+`code-cinema` 坚持 **100% 纯代码，零外部素材**。环境、角色、布料、水面、颗粒和立体声都在本地生成。直接打开[样片页面](films/last-train/film.html)预览，按空格暂停、方向键逐帧、R 重播、M 开关声音。导出为 8 秒、1920 × 1080、24 fps 的带声 MP4。
+
+新环境按下方说明准备依赖。在工程根目录运行
+
+```powershell
+node tools/doctor.mjs
+node tools/check-rig.mjs
+node tools/check-craft.mjs
+node films/last-train/check.mjs
+node tools/contact.mjs last-train out/last-train/checks
+node studio.mjs last-train --out out/last-train/final
+```
+
+输出在 `out/last-train/final/last-train.mp4`。仓库保留源码和[分镜](films/last-train/STORYBOARD.md)，渲染文件由本地重建。检查脚底和握点看 `out/last-train/checks/geometry.json`。检查远景占高、布料迟滞、受光方向和 12 次落脚时间看同目录的 `craft.json`。
+
+## 重做本地旧片
+
+以下旧作复验命令适用于另有 `films/stall/` 和 `films/rain/` 的工作区。仅从仓库克隆时，使用上面的 `last-train` 命令。
 
 在工程根目录运行
 
@@ -23,7 +42,7 @@ node studio.mjs
 
 ## 人物骨骼与动作
 
-含人物的作品先读[人物绘制与动作规范](.agents/skills/code-cinema/references/character-craft.md)。参考[《潮声》小样](films/rig-study/film.html)的[比例和绑定](films/rig-study/motion.js)及[分景别绘制](films/rig-study/art.js)。小样为 24 fps 无声练习，前两秒侧面跟拍，第 48 帧切到握伞特写。
+含人物的作品先读[人物绘制与动作规范](.agents/skills/code-cinema/references/character-craft.md)。首选强逆光剪影，另可使用极简绘本或远景点景人物。特写聚焦水花、灯影、围巾等环境与道具变化。参考《暮河末班车》的[角色与动作](films/last-train/motion.js)、[轮廓与受光](films/last-train/traveler.js)、[涟漪和倒影](films/last-train/film.js)及[合成声音](films/last-train/sound.js)。早期[《潮声》](films/rig-study/film.html)保留作骨骼回归测试。
 
 在页面的作品脚本之前加载 `<script src="../../lib/rig.js"></script>`，得到零依赖的 `Rig`。坐标向右、向下为正，时间用秒，角度用弧度。先解世界坐标，再应用镜头。以下各句在同一帧内执行，`t` 为时间。
 
@@ -53,6 +72,39 @@ node studio.mjs rig-study --out out/rig-study/final
 ```
 
 八相位接触表、连续换脚帧、特写与像素复验命令见[人物复验示例](.agents/skills/code-cinema/references/character-craft.md#复验示例)。
+
+## 轮廓、光照与声画联动
+
+在 `lib/cinema.js` 和 `lib/rig.js` 后按需引入以下普通脚本。点统一用 `{x,y}`，时间用秒。绘制函数在浏览器运行，数学接口可在 Node 中单独测试。
+
+|模块|接口与用途|
+|---|---|
+|[silhouette.js](lib/silhouette.js)|`Silhouette.metrics(86,'silhouette')` 以头高生成骨骼和步态。支持 `storybook`、`distant`。用 `framing` 检查投影占高，`limb` 和 `limbIK` 生成圆端渐变宽度的 Path2D。|
+|[ribbon.js](lib/ribbon.js)|`Ribbon.path(chain.seek(t),24,3)` 沿曲线由宽变窄。可用宽度函数控制折叠，用 `edges` 和 `curve` 单画受光边。`trail` 适合萤火拖迹。|
+|[lighting.js](lib/lighting.js)|`Lighting.paint` 按指向光源的局部向量画锐利亮边，`blendHex` 混合两种六位十六进制色。`contactShadow` 在贴地的真实支点绘制接触影。|
+|[motion-detail.js](lib/motion-detail.js)|`MotionDetail.microLife(t,seed)` 返回呼吸、重心、点头、摆动和微风。`landings` 在指定匀速步段内生成落脚表，`stepImpact` 按距触地的秒数求回弹强度。|
+
+以下示例先构造单帧姿态，再从相同的姿态函数生成可供声音与水花共用的落脚表。每次绘制只需调用 `drawLeg(t)`，`c` 是当前画布上下文。
+
+```js
+const actor=Silhouette.metrics(86);
+function legAt(t,side){
+ const w=Rig.sampleWalkCycle(t,actor.walk);
+ const a=(side==='L'?w.left:w.right).ankle;
+ const body=Rig.humanoid(actor.bones).set('Pelvis',w.pelvis);
+ const ik=body.ik(side+'Ankle',a,1,a.angle);
+ const sole=Rig.sole(body.world(side+'Ankle'),actor.walk.foot);
+ return {hip:body.world(side+'Hip'),ik,sole};
+}
+const hits=MotionDetail.landings(0,4,actor.walk.cycle,(t,s)=>legAt(t,s).sole);
+function drawLeg(t){
+ const {hip,ik}=legAt(t,'L');
+ const leg=Silhouette.limbIK(hip,ik,[21,14,9],{upper:{bulge:5}});
+ Lighting.paint(c,leg,'#231932',{light:{x:1,y:-.6},color:'#ffd282'});
+}
+```
+
+在实际构图中把世界原点投影到画面地面位置。对每个 `hits` 事件，使用 `e.x` 和 `e.y` 定位水花，用 `t-e.t` 算涟漪年龄，用 `Math.round(e.t*48000)` 定位脚步声采样点。完整场景使用求解后的双脚与道具握点，继续用 `Rig.SpringChain` 预热并按固定步长重建布料。
 
 ## 修改与复验
 
