@@ -1,0 +1,10 @@
+import {run,mk,probe,ff,dir} from './env.mjs';
+const [id,name,from,to,fps]=process.argv.slice(2);
+if(!fps)throw Error('node tools/draft.mjs id name from to fps');
+let dest=dir('out/review')+'/'+name;
+run(process.execPath,[mk+'/render.mjs','films/'+id+'/film.html',dest+'.mp4','--from',from,'--to',to,'--draft','--fps',fps,'--workers',1]);
+ff(['-xerror','-i',dest+'.mp4','-map','0','-f','null','-']);
+const v=probe(dest+'.mp4').streams[0];
+if(+v.nb_frames!==Math.round((+to-from)*fps)||+v.duration<to-from-.01)throw Error('draft mismatch');
+console.log([v.width,v.height,v.duration,v.nb_frames,v.r_frame_rate]);
+ff(['-i',dest+'.mp4','-vf','scale=320:180:flags=lanczos,tile=6x12:padding=2','-frames:v',1,'-q:v',2,dest+'-strip.jpg']);

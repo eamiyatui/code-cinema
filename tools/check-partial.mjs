@@ -1,0 +1,13 @@
+import {save,ff,probe} from './env.mjs';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const [full='out/final/stall',partial='out/partial check/stall']=process.argv.slice(2);
+const json=(base,kind)=>JSON.parse(fs.readFileSync(base+'.'+kind+'.json','utf8'));
+const a=json(full,'qa'),b=json(partial,'qa'),sig=json(full,'build').signature;
+assert.equal(sig,json(partial,'build').signature);
+assert(b.start>=a.start&&b.stop<=a.stop&&b.start<b.stop);
+const mismatches=[];
+for(let obj of b.frames)if(obj.md5!==a.frames[obj.frame-a.start].md5)mismatches.push(obj.frame);
+const result={full,partial,signature:sig,from:b.start,toExclusive:b.stop,frames:b.count,decodedPictureMD5Matches:b.count-mismatches.length,mismatches};
+save(partial+'.match.json',result);console.log(result);
+if(mismatches.length)throw Error('Decoded video differs. Check GOP alignment and raw pixels.');

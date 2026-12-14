@@ -1,0 +1,17 @@
+{
+  "name": "animation-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "film": "node studio.mjs",
+    "doctor": "node tools/doctor.mjs"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/win32-x64": "4.1.0",
+    "@ffprobe-installer/win32-x64": "5.1.0"
+  }
+}
