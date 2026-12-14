@@ -21,6 +21,39 @@ node studio.mjs
 
 成品播放请打开 MP4。修改时直接打开 films/stall/film.html 或 films/rain/film.html 预览。空格暂停，左右方向键逐帧，R 从头播放，M 启用或静音。实时帧率取决于处理器，导出逐帧执行。
 
+## 人物骨骼与动作
+
+含人物的作品先读[人物绘制与动作规范](.agents/skills/code-cinema/references/character-craft.md)。参考[《潮声》小样](films/rig-study/film.html)的[比例和绑定](films/rig-study/motion.js)及[分景别绘制](films/rig-study/art.js)。小样为 24 fps 无声练习，前两秒侧面跟拍，第 48 帧切到握伞特写。
+
+在页面的作品脚本之前加载 `<script src="../../lib/rig.js"></script>`，得到零依赖的 `Rig`。坐标向右、向下为正，时间用秒，角度用弧度。先解世界坐标，再应用镜头。以下各句在同一帧内执行，`t` 为时间。
+
+```js
+const w=Rig.sampleWalkCycle(t,{cycle:1,stride:312,ground:0});
+const b=Rig.humanoid();
+b.set('Pelvis',w.pelvis).set('Spine',{angle:w.lean});
+for(const [s,f,k] of [['L',w.left,1],['R',w.right,-1]]){
+ b.set(s+'Hip',{x:k*32*Math.sin(w.hipTwist)});
+ b.set(s+'Shoulder',{x:k*45.5*Math.sin(w.shoulderTwist)});
+ b.ik(s+'Ankle',f.ankle,1,f.ankle.angle);
+}
+const grip={x:w.pelvis.x+94,y:-370,angle:-.19};
+b.ik('RHand',grip,-1,grip.angle);
+const hand=b.world('RHand'),foot=Rig.sole(b.world('LAnkle'));
+```
+
+- `Rig.humanoid(bones)` 构造标准人形。自定义骨架用 `new Rig.Skeleton().add(name,parent,x,y,angle)`，父节点先注册，根的父节点为 `null`。`set` 改局部变换，`world` 逐级求世界姿态，`Rig.point(pose,x,y)` 将局部挂点转为世界坐标。
+- `Rig.solve2Bone(root,target,l1,l2,bend)` 返回 `{joint,end,reachable,error}`。弯曲侧以根指向目标的向量为准，在向下的骨链上 `1` 向右，`-1` 向左。`b.ik(末端名,目标,弯曲侧,末端世界角)` 回写两节旋转，最后一项可省。越界会投到可达范围，需检查 `reachable` 并调整步幅或握点。
+- `cycle` 和 `stride` 是同脚两次着地之间的秒数和距离。`height` 是骨盆离地基准高度，`bounce` 控制起伏，`lift` 控制抬脚。`left/right` 含 `support`、`phase`、`ankle`、`heel`、`toe`。绘制和反算共用 `foot` 的跟距、尖距、踝高，默认 `{heel:16,toe:44,height:17}`。滚脚时锁住的是地面的实际支点。
+- 每条链只构造一次，例如 `const hair=new Rig.SpringChain(rootAt,[{x:0,y:24},{x:-8,y:20}],{fps:24,lag:3,hz:120,warmup:.75})`。每次绘制用 `hair.seek(t)` 得到含根的节点快照。第二项是各段静止向量。`rootAt(t)` 返回 `{x,y}`，可选 `wind(t,段号)` 返回加速度，两者都须允许负时间且无副作用。建议让 `hz` 取作品帧率的整数倍。时间倒退时从预热起点重算。`lag` 是目标帧数，实测随频率和阻尼变化。布料可沿轴形变，定长摆件选 `rigid:true`，仅在横向测量摆动迟滞。
+- 平地行走片可在 `checks.json` 设置 `"character":true` 并给 `publish` 传入 `inspect(t)`。按固定脚序返回 `{frame,ground,feet:[{support,heel,toe}],grips:[{hand,target}]}`，端点取实际骨骼坐标，未持物可省略 `grips`。`tools/contact.mjs` 逐帧检查支撑、穿地、滑移和握点，容差为 1e-6 个世界单位。此模式要求每帧都有支撑脚。
+
+```powershell
+node tools/check-rig.mjs
+node studio.mjs rig-study --out out/rig-study/final
+```
+
+八相位接触表、连续换脚帧、特写与像素复验命令见[人物复验示例](.agents/skills/code-cinema/references/character-craft.md#复验示例)。
+
 ## 修改与复验
 
 ```powershell
