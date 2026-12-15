@@ -1,44 +1,71 @@
-# Animation Studio
+# Code Cinema
 
-在 Codex 中打开本目录。下一次可以直接说「$code-cinema 做一段 6 秒的纯代码动画，海风吹动灯塔旁的芦苇，交付带声音的 MP4 和源码。」
+用 JavaScript 画一部有声音的短片。Code Cinema 包含一个 [Codex 技能](.agents/skills/code-cinema/SKILL.md)、可单独使用的动画库和本地 MP4 导出工具。
 
-## 纯代码样片《暮河末班车》
+[English quick start](docs/quickstart.en.md) · [样片分镜](films/last-train/STORYBOARD.md) · [参与贡献](#参与贡献) · [MIT 许可证](LICENSE)
 
-`code-cinema` 坚持 **100% 纯代码，零外部素材**。环境、角色、布料、水面、颗粒和立体声都在本地生成。直接打开[样片页面](films/last-train/film.html)预览，按空格暂停、方向键逐帧、R 重播、M 开关声音。导出为 8 秒、1920 × 1080、24 fps 的带声 MP4。
+![《暮河末班车》中的旅人提灯走过浅滩，远处的列车正驶过落日下的拱桥](docs/last-train.jpg)
 
-新环境按下方说明准备依赖。在工程根目录运行
+*《暮河末班车》· 帧号 121 · 8 秒 · 1920 × 1080 · 24 fps*
 
-```powershell
-node tools/doctor.mjs
-node tools/check-rig.mjs
-node tools/check-craft.mjs
-node films/last-train/check.mjs
-node tools/contact.mjs last-train out/last-train/checks
-node studio.mjs last-train --out out/last-train/final
+旅人的靴跟碰到水面时，脚步声、飞溅的水珠和倒影里的涟漪同时出现。它们共用[一张落脚时间表](films/last-train/motion.js)。从天空的颜色到汽笛声，整部短片由代码生成，无需下载图片、模型或音效。
+
+## 先看样片
+
+下载并解压仓库，或在终端运行以下命令。
+
+```sh
+git clone https://github.com/eamiyatui/code-cinema.git
+cd code-cinema
 ```
 
-输出在 `out/last-train/final/last-train.mp4`。仓库保留源码和[分镜](films/last-train/STORYBOARD.md)，渲染文件由本地重建。检查脚底和握点看 `out/last-train/checks/geometry.json`。检查远景占高、布料迟滞、受光方向和 12 次落脚时间看同目录的 `craft.json`。
+在本地用浏览器打开 [`films/last-train/film.html`](films/last-train/film.html)。预览只依赖仓库内的脚本，无需安装 Node.js 或 Codex。按 **M** 开启声音，**空格** 暂停或继续，**← / →** 逐帧查看，**R** 重播。
 
-## 重做本地旧片
+想改一个镜头，可以从[旅人的动作](films/last-train/motion.js)、[列车与山谷](films/last-train/valley.js)、[水面与倒影](films/last-train/film.js)或[声音合成](films/last-train/sound.js)入手。保存后刷新页面即可预览。
 
-以下旧作复验命令适用于另有 `films/stall/` 和 `films/rain/` 的工作区。仅从仓库克隆时，使用上面的 `last-train` 命令。
+## 在 Codex 中创作
 
-在工程根目录运行
+用 Codex 打开仓库根目录，完成下方环境安装后，试着输入这段提示。
+
+> $code-cinema 创作一部 6 秒的纯代码动画。海风吹弯芦苇，灯塔的光扫过水面，远处传来一次汽笛声。新建独立目录，保留已有样片，交付带声音的 MP4 和源码。
+
+每部新片使用自己的 `films/<id>/film.html`。页面接口见[渲染器文档](vendor/motion-kit/render/README.md)，角色设计与动作检查见[人物绘制与动作](.agents/skills/code-cinema/references/character-craft.md)。
+
+## 导出 MP4
+
+以下流程适用于 **Windows x64**，需要 Node.js 20 或更高版本、npm 和 PowerShell 7。首次运行需要联网。在项目根目录执行以下命令。
 
 ```powershell
-node studio.mjs
+pwsh -File tools/setup.ps1
+npm run film -- last-train --out out/last-train/final
 ```
 
-本机依赖已就绪。换到新的 Windows x64 目录时，先准备 Node.js 20+ 和 npm，运行 `pwsh -File tools/setup.ps1`，再执行上面的命令。安装只写项目目录，用两份锁文件安装并校验本地 Chrome 压缩包。已有兼容浏览器时可用进程环境变量 CHROME_PATH 指定。用 `node tools/doctor.mjs` 检查实际版本。
+安装脚本根据两份锁文件准备 FFmpeg、FFprobe 和 Playwright，校验 Chrome Headless Shell 的下载文件，再检查浏览器和编码器。已有兼容浏览器时，可在安装前把环境变量 `CHROME_PATH` 设为可执行文件的完整路径。之后可用 `npm run doctor` 重新检查。
 
-|交付|位置|
-|---|---|
-|《失速》及《檐下风》|[主片](out/final/stall.mp4) · [二维小样](out/final/rain.mp4)|
-|分镜|[六张构图](out/storyboard.jpg) · [主片时间表](films/stall/STORYBOARD.md)|
-|撞击实验|[三秒同屏](out/review/impact-AB.mp4) · [A](out/review/impact-A.mp4) · [B](out/review/impact-B.mp4) · [同帧对照](out/review/impact-compare.jpg)|
-|检查结果|[验收记录](REVIEW.md) · [主片逐帧数据](out/final/stall.qa.json) · [原始帧复验](out/repeat/rgba.json) · [来源与许可](SOURCES.md)|
+打开 `out/last-train/final/last-train.mp4` 播放成片。同目录的 `last-train.sheet.jpg` 是抽帧预览，`last-train.qa.json` 记录帧数、音视频规格及需要复看的帧。渲染中断后可重跑同一命令，工具会校验并复用已完成的片段。
 
-成品播放请打开 MP4。修改时直接打开 films/stall/film.html 或 films/rain/film.html 预览。空格暂停，左右方向键逐帧，R 从头播放，M 启用或静音。实时帧率取决于处理器，导出逐帧执行。
+### 只检查一个镜头
+
+以下命令导出第 2.5 秒至第 4 秒之间的水面特写，另存到 `out/last-train/detail`，并抽取三个落脚帧。区间含起点，不含终点。
+
+```powershell
+node studio.mjs last-train --from 2.5 --to 4 --out out/last-train/detail
+node tools/frames.mjs last-train out/last-train/keys 60 72 84
+```
+
+## 参与贡献
+
+欢迎[报告问题](https://github.com/eamiyatui/code-cinema/issues)或提交 PR。请给出复现命令、运行环境、预期与实际结果。涉及画面变化时，附上作品名和帧号，方便逐帧比对。
+
+- `npm test` 只需要 Node.js 和 npm，检查骨架、步态、受光、布料与落脚事件。
+- `npm run test:film` 需先完成渲染环境安装。它检查《暮河末班车》的 192 帧和 12 次落脚，结果保存在 `out/last-train/checks/` 下的 `craft.json` 和 `geometry.json`。
+- 改动动画状态时，运行 `node tools/repeat.mjs last-train out/last-train/repeat 0 60 96 121 191`，比较顺序播放与直接跳转到同一帧的像素。
+
+## 许可与来源
+
+本项目的原创代码和文档采用 [MIT 许可证](LICENSE)。再分发时请保留版权及许可声明。`vendor/` 中的第三方内容和安装时获取的工具各自遵循原有许可，详见[来源与第三方许可](SOURCES.md)。
+
+---
 
 ## 人物骨骼与动作
 
@@ -106,7 +133,10 @@ function drawLeg(t){
 
 在实际构图中把世界原点投影到画面地面位置。对每个 `hits` 事件，使用 `e.x` 和 `e.y` 定位水花，用 `t-e.t` 算涟漪年龄，用 `Math.round(e.t*48000)` 定位脚步声采样点。完整场景使用求解后的双脚与道具握点，继续用 `Rig.SpringChain` 预热并按固定步长重建布料。
 
-## 修改与复验
+<details>
+<summary>旧工作区的复验命令（需另有本地素材）</summary>
+
+以下命令只适用于已有 `films/stall/`、`films/rain/` 和相应实验目录的旧工作区。无参数执行 `node studio.mjs` 时会尝试渲染这两部旧片。公开仓库请指定 `last-train` 或 `rig-study`。
 
 ```powershell
 node studio.mjs stall
@@ -121,3 +151,5 @@ node tools/frames.mjs stall out/boards 23 71 96 134 204 270 213 227 237 251 285 
 - 新作使用独立的 films/短名/film.html，参考 rain 的页面接口。用 `node studio.mjs 短名` 导出。帧号、题材和色板留在作品中。Windows 下只注册 .agents/skills/code-cinema/SKILL.md 这一个项目入口。
 - 要重做对照，先分别执行 `node tools/draft.mjs impact-A impact-A 7.5 10.5 24` 和 `node tools/draft.mjs impact-B impact-B 7.5 10.5 24`。再分别执行 `node tools/frames.mjs impact-A out/landing-A 204 213 227 237 251` 和 `node tools/frames.mjs impact-B out/landing-B 204 213 227 237 251`。补齐上面的 out/boards 后执行 `node tools/plates.mjs`。A、B 两个版本的目录与原片相互独立，实验视频用半分辨率。
 - 主渲染调用 vendor/motion-kit/render/render.mjs，编码、合并和检查由 Node 驱动，不依赖 Bash。自动检查会保留可疑时间码和相邻画面，最终接受与否需结合事件和实际渲染帧判断。
+
+</details>

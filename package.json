@@ -2,13 +2,16 @@
   "name": "animation-studio",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "film": "node studio.mjs",
-    "doctor": "node tools/doctor.mjs"
+    "doctor": "node tools/doctor.mjs",
+    "test": "node tools/check-rig.mjs && node tools/check-craft.mjs",
+    "test:film": "node films/last-train/check.mjs && node tools/contact.mjs last-train out/last-train/checks"
   },
   "optionalDependencies": {
     "@ffmpeg-installer/win32-x64": "4.1.0",
